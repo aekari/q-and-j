@@ -1,0 +1,6 @@
+.DS_Store
+*.mp3
+*.webp
+*.WEBP
+.env*
+node_modules/

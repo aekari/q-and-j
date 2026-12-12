@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Private page</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="entrance" class="entrance" aria-labelledby="welcome">
+      <h1 id="welcome">Welcome</h1>
+      <form id="unlock-form">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autocapitalize="none" spellcheck="false">
+        <button id="enter" type="submit">Enter</button>
+        <p id="unlock-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+      <noscript>Please enable JavaScript to open this page.</noscript>
+    </section>
+    <section id="album" aria-label="Private content" hidden>
+      <header><h1 id="page-heading"></h1></header>
+      <img id="photo" width="394" height="394" alt="Photo" tabindex="-1">
+      <section class="recording" aria-labelledby="recording-heading">
+        <div class="recording-top"><h2 id="recording-heading"></h2><button id="listen" type="button" disabled>Listen</button></div>
+        <audio id="audio" preload="metadata"></audio>
+        <div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Recording position" disabled><span id="duration">0:00</span></div>
+        <p id="audio-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <footer><button id="lock" class="text-button" type="button">Lock</button></footer>
+    </section>
+  </main>
+</body>
+</html>

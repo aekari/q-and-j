@@ -1,0 +1,30 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { webcrypto, randomBytes } from 'node:crypto';
+import assert from 'node:assert/strict';
+const [photoPath, audioPath, metadataPath] = process.argv.slice(2);
+if (!photoPath || !audioPath) throw new Error('Usage: node scripts/encrypt.mjs PHOTO AUDIO [METADATA_JSON] (password on stdin)');
+let password = '';
+for await (const chunk of process.stdin) password += chunk;
+password = password.replace(/\r?\n$/, '');
+if (!password) throw new Error('A password is required.');
+const crypto = webcrypto;
+const salt = randomBytes(16), iv = randomBytes(12), iterations = 600000;
+async function derive(value, usages) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(value), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, usages);
+}
+const photo = await readFile(photoPath), audio = await readFile(audioPath);
+const content = { photo: { type: 'image/webp', data: photo.toString('base64') }, audio: { type: 'audio/mpeg', data: audio.toString('base64') } };
+const metadata = metadataPath ? JSON.parse(await readFile(metadataPath, 'utf8')) : {};
+for (const field of ['heading', 'caption', 'alt']) content[field] = String(metadata[field] || '');
+const plain = new TextEncoder().encode(JSON.stringify(content));
+const key = await derive(password, ['encrypt', 'decrypt']);
+const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+assert.deepEqual(new Uint8Array(decrypted), plain);
+const wrongKey = await derive(password + '-wrong', ['decrypt']);
+await assert.rejects(crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrongKey, data));
+const tampered = new Uint8Array(data.slice(0)); tampered[0] ^= 1;
+await assert.rejects(crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, tampered));
+await writeFile(new URL('../docs/content.json', import.meta.url), JSON.stringify({ version: 1, iterations, salt: salt.toString('base64'), iv: iv.toString('base64'), data: Buffer.from(data).toString('base64') }));
+console.log('Encrypted both assets. Verified exact recovery, wrong-password rejection, and tamper rejection.');
